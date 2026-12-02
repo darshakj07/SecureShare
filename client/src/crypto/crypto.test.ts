@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CryptoEngineError,
   decodeSecretKey,
   decryptFile,
   decryptMetadata,
@@ -148,7 +147,8 @@ describe('SecureShare Modular Web Crypto Engine (AES-256-GCM)', () => {
 
     // 1. Flip a single bit in ciphertext
     const tampered = originalCipher.slice();
-    tampered[tampered.length - 5] ^= 0x01;
+    const flipIdx = tampered.length - 5;
+    tampered[flipIdx] = (tampered[flipIdx] ?? 0) ^ 0x01;
     await expect(decryptFile(tampered, key)).rejects.toMatchObject({
       code: 'AUTHENTICATION_FAILED',
     });
