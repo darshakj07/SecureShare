@@ -414,14 +414,11 @@ export const RecipientDownloadPage: React.FC = () => {
             ) : (
               <form onSubmit={handleSubmit(onDecrypt)} className="mt-6 space-y-4">
                 <div>
-                  <label
-                    htmlFor="secretKey"
-                    className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300"
-                  >
-                    <span className="flex items-center gap-1.5">
+                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    <label htmlFor="secretKey" className="flex items-center gap-1.5">
                       <KeyRound className="h-3.5 w-3.5 text-[#A78BFA]" />
                       Secret Encryption Key
-                    </span>
+                    </label>
                     <button
                       type="button"
                       onClick={() => setShowKey((prev) => !prev)}
@@ -437,7 +434,7 @@ export const RecipientDownloadPage: React.FC = () => {
                         </>
                       )}
                     </button>
-                  </label>
+                  </div>
 
                   <input
                     id="secretKey"
