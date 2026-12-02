@@ -1,0 +1,40 @@
+# Environment variables (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+client/.env
+client/.env.*
+!client/.env.example
+server/.env
+server/.env.*
+!server/.env.example
+
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build outputs
+dist/
+client/dist/
+server/dist/
+build/
+
+# Coverage & Test artifacts
+coverage/
+client/coverage/
+server/coverage/
+playwright-report/
+test-results/
+
+# Platform & Cache
+.vercel/
+.cache/
+
+# OS / Logs / IDE
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode/
+.idea/
