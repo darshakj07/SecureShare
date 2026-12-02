@@ -1,43 +1,41 @@
 -- ============================================================================
 -- SecureShare — Supabase PostgreSQL Schema & Private Storage Setup
 -- Migration: 001_create_shares.sql
--- Safe to inspect and run in Supabase SQL Editor.
+-- Verified against live public.shares schema (encryption_version TEXT = 'v1').
+-- Safe to run idempotently in Supabase SQL Editor.
 -- ============================================================================
 
--- 1. Create shares table (zero plaintext filenames, zero raw tokens, zero encryption keys)
+-- 1. Create shares table if not already present
 CREATE TABLE IF NOT EXISTS public.shares (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   token_hash TEXT NOT NULL UNIQUE,
-  revocation_token_hash TEXT NOT NULL,
-  file_id TEXT NOT NULL,
   storage_path TEXT NOT NULL UNIQUE,
-  encrypted_metadata TEXT NOT NULL,
-  encryption_version SMALLINT NOT NULL DEFAULT 1 CHECK (encryption_version = 1),
+  encrypted_metadata TEXT,
+  encryption_version TEXT NOT NULL DEFAULT 'v1',
   nonce_prefix TEXT NOT NULL,
   encrypted_file_size BIGINT NOT NULL CHECK (encrypted_file_size > 0),
-  chunk_size INTEGER NOT NULL CHECK (chunk_size >= 16384 AND chunk_size <= 16777216),
-  chunk_count INTEGER NOT NULL CHECK (chunk_count >= 1 AND chunk_count <= 1000000),
-  max_downloads INTEGER NULL CHECK (max_downloads IS NULL OR max_downloads >= 1),
+  chunk_size INTEGER CHECK (chunk_size IS NULL OR (chunk_size >= 16384 AND chunk_size <= 16777216)),
+  chunk_count INTEGER CHECK (chunk_count IS NULL OR (chunk_count >= 1 AND chunk_count <= 1000000)),
+  max_downloads INTEGER NULL DEFAULT 5 CHECK (max_downloads IS NULL OR max_downloads >= 1),
   download_count INTEGER NOT NULL DEFAULT 0 CHECK (download_count >= 0),
   expires_at TIMESTAMPTZ NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'expired', 'exhausted', 'revoked')),
+  status TEXT NOT NULL DEFAULT 'pending',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 2. Indexes for O(1) hashed token lookup and efficient expiration cleanup
+-- 2. Indexes for fast hashed token lookup and expiration cleanup
 CREATE UNIQUE INDEX IF NOT EXISTS idx_shares_token_hash ON public.shares (token_hash);
 CREATE INDEX IF NOT EXISTS idx_shares_expires_at ON public.shares (expires_at);
 CREATE INDEX IF NOT EXISTS idx_shares_status_expires ON public.shares (status, expires_at);
 
--- 3. Enable Row Level Security (RLS) with ZERO public/anon policies.
--- All database operations execute strictly through the validated Express backend
--- using the Supabase Secret / Service Role key.
+-- 3. Enable Row Level Security (RLS) with ZERO public/anon policies,
+-- and explicitly grant privileges strictly to service_role (used by backend secret key).
 ALTER TABLE public.shares ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.shares FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.shares TO service_role;
 
-REVOKE ALL ON TABLE public.shares FROM anon, authenticated;
-
--- 4. Atomic download-limit authorization RPC
--- Prevents race conditions when multiple recipients download simultaneously.
+-- 4. Atomic download-limit authorization RPC (FOR UPDATE row lock)
 CREATE OR REPLACE FUNCTION public.authorize_share_download(p_token_hash TEXT)
 RETURNS TABLE (
   outcome TEXT,
@@ -58,7 +56,6 @@ DECLARE
   v_next_count INTEGER;
   v_next_status TEXT;
 BEGIN
-  -- Lock target row exclusively for the duration of this transaction
   SELECT * INTO v_share
   FROM public.shares
   WHERE token_hash = p_token_hash
@@ -115,9 +112,9 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.authorize_share_download(TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.authorize_share_download(TEXT) TO service_role;
 
--- 5. Create Private Storage Bucket (encrypted-files)
--- Safe to run once; ensures bucket is private with a 50 MB object cap (Supabase Free tier).
+-- 5. Ensure encrypted-files bucket stays private with 50 MB object limit
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
   'encrypted-files',

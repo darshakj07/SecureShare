@@ -10,6 +10,7 @@ const envSchema = z.object({
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),
   SUPABASE_URL: z.string().optional().default(''),
   SUPABASE_SECRET_KEY: z.string().optional().default(''),
+  SUPABASE_PUBLISHABLE_KEY: z.string().optional().default(''),
   SUPABASE_BUCKET: z.string().min(1).default('encrypted-files'),
   SIGNED_DOWNLOAD_TTL_SECONDS: z.coerce.number().int().min(30).max(900).default(120),
   MAX_FILE_SIZE_BYTES: z.coerce.number().int().positive().default(47_185_920),
