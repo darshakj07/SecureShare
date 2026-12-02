@@ -4,17 +4,17 @@
 
 @layer base {
   :root {
-    --bg-primary: #f8fafc;
+    --bg-primary: #f6f8fc;
     --bg-surface: #ffffff;
-    --bg-surface-secondary: #f1f5f9;
-    --text-primary: #0f172a;
+    --bg-surface-secondary: #eef2f9;
+    --text-primary: #0b1120;
     --text-muted: #475569;
   }
 
   .dark {
-    --bg-primary: #080b14;
-    --bg-surface: #111827;
-    --bg-surface-secondary: #161d2d;
+    --bg-primary: #06080f;
+    --bg-surface: #0c101c;
+    --bg-surface-secondary: #121826;
     --text-primary: #f8fafc;
     --text-muted: #94a3b8;
   }
@@ -34,15 +34,19 @@
 
 @layer components {
   .glass-card {
-    @apply rounded-2xl border border-slate-200/90 bg-white/90 shadow-[0_12px_36px_-18px_rgba(15,23,42,0.14),0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-xl transition-all duration-300 dark:border-white/[0.08] dark:bg-[#111827]/80 dark:shadow-glass-dark;
+    @apply rounded-[22px] border border-slate-200/90 bg-white shadow-glass-light transition-all duration-300 dark:border-white/[0.08] dark:bg-[#0C101C]/85 dark:shadow-glass-dark dark:backdrop-blur-xl;
   }
 
   .glass-card-elevated {
-    @apply rounded-2xl border border-slate-200 bg-white/95 shadow-[0_20px_50px_-22px_rgba(15,23,42,0.18),0_2px_6px_rgba(15,23,42,0.04)] backdrop-blur-2xl transition-colors duration-300 dark:border-white/[0.11] dark:bg-[#161D2D]/85 dark:shadow-glass-dark;
+    @apply rounded-[26px] border border-slate-200/95 bg-white/95 shadow-glass-light backdrop-blur-2xl transition-all duration-300 dark:border-white/[0.11] dark:bg-[#0F1525]/90 dark:shadow-glass-dark;
+  }
+
+  .surface-muted {
+    @apply rounded-2xl border border-slate-200/80 bg-slate-50/90 dark:border-white/[0.07] dark:bg-[#080C17]/80;
   }
 
   .gradient-text {
-    background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 48%, #0284c7 88%, #4f46e5 100%);
+    background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 45%, #0284c7 85%, #4f46e5 100%);
     background-size: 220% auto;
     -webkit-background-clip: text;
     background-clip: text;
@@ -51,7 +55,7 @@
   }
 
   .dark .gradient-text {
-    background: linear-gradient(120deg, #7c8cff 0%, #a78bfa 45%, #38bdf8 85%, #7c8cff 100%);
+    background: linear-gradient(120deg, #818cf8 0%, #c084fc 45%, #22d3ee 85%, #818cf8 100%);
     background-size: 220% auto;
     -webkit-background-clip: text;
     background-clip: text;
@@ -70,9 +74,9 @@
     padding: 1px;
     background: linear-gradient(
       135deg,
-      rgba(99, 102, 241, 0.32),
-      rgba(139, 92, 246, 0.16),
-      rgba(14, 165, 233, 0.25)
+      rgba(99, 102, 241, 0.28),
+      rgba(14, 165, 233, 0.16),
+      rgba(139, 92, 246, 0.24)
     );
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
@@ -83,9 +87,9 @@
   .dark .glow-border::before {
     background: linear-gradient(
       135deg,
-      rgba(124, 140, 255, 0.5),
-      rgba(167, 139, 250, 0.24),
-      rgba(56, 189, 248, 0.36)
+      rgba(129, 140, 248, 0.45),
+      rgba(34, 211, 238, 0.22),
+      rgba(192, 132, 252, 0.35)
     );
   }
 

@@ -50,7 +50,7 @@ export const ShareSuccessPage: React.FC = () => {
     return (
       <PageTransition>
         <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
             <ShieldAlert className="h-8 w-8" />
           </div>
           <h1 className="mt-6 font-display text-2xl font-bold text-slate-950 dark:text-white">
@@ -117,107 +117,183 @@ export const ShareSuccessPage: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        {/* Top Vault Ready Banner */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-          className="text-center"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card-elevated glow-border p-6 sm:p-8"
         >
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-            <CheckCircle2 className="h-8 w-8" />
-          </div>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Badge variant="success">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Encryption Completed</span>
-            </Badge>
-            <Badge variant="brand">
-              <Check className="h-3.5 w-3.5" />
-              <span>Upload Completed</span>
-            </Badge>
-          </div>
-          <h1 className="mt-4 font-display text-2xl font-extrabold text-slate-950 dark:text-white sm:text-3xl">
-            {revoked ? 'Share Revoked & Deleted' : 'Your Encrypted Vault Is Ready'}
-          </h1>
-          <p className="mx-auto mt-2 max-w-xl break-words text-sm text-slate-600 dark:text-slate-400">
-            {shareResult.fileName} ({formatBytes(shareResult.originalSize)} &rarr;{' '}
-            {formatBytes(shareResult.encryptedSize)} encrypted across {shareResult.chunkCount}{' '}
-            chunk{shareResult.chunkCount > 1 ? 's' : ''})
-          </p>
-        </motion.div>
-
-        <div className="mt-7 flex items-start gap-3.5 rounded-2xl border border-amber-500/35 bg-amber-500/[0.08] p-4 sm:p-5">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500 dark:text-amber-400" />
-          <div className="text-xs leading-relaxed text-amber-900 dark:text-amber-200 sm:text-sm">
-            <p className="font-semibold">
-              Displayed only once — share the URL and secret key over separate channels.
-            </p>
-            <p className="mt-1 opacity-90">
-              SecureShare never stores your secret key in PostgreSQL, logs, or browser storage. If
-              the key is lost, the original file cannot be recovered.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-8">
-            <div className="glass-card-elevated p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  <Link2 className="h-4 w-4 text-[#7C8CFF]" />
-                  1. Unique Sharing URL
-                </span>
-                <Badge variant="neutral">Channel A</Badge>
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+            <div className="flex items-start gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                <CheckCircle2 className="h-7 w-7" />
               </div>
-              <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-                <input
-                  type="text"
-                  readOnly
-                  value={shareResult.shareUrl}
-                  aria-label="Unique sharing URL"
-                  className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C8CFF] dark:border-white/10 dark:bg-[#080B14] dark:text-slate-200"
-                />
-                <Button
-                  type="button"
-                  onClick={handleCopyLink}
-                  disabled={revoked}
-                  className="shrink-0"
-                  leftIcon={
-                    linkClipboard.copied ? (
-                      <Check className="h-4 w-4" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )
-                  }
-                >
-                  {linkClipboard.copied ? 'Copied' : 'Copy URL'}
-                </Button>
+              <div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="success">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>Encryption Completed</span>
+                  </Badge>
+                  <Badge variant="brand">
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Upload Completed</span>
+                  </Badge>
+                </div>
+                <h1 className="mt-2.5 font-display text-2xl font-bold text-slate-950 dark:text-white sm:text-3xl">
+                  {revoked ? 'Share Revoked & Deleted' : 'Encrypted Vault Ready'}
+                </h1>
+                <p className="mt-1 break-all text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
+                  {shareResult.fileName} &bull; {formatBytes(shareResult.originalSize)} &rarr;{' '}
+                  {formatBytes(shareResult.encryptedSize)} ({shareResult.chunkCount} chunk
+                  {shareResult.chunkCount > 1 ? 's' : ''})
+                </p>
               </div>
             </div>
 
-            <div className="glass-card-elevated glow-border p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  <KeyRound className="h-4 w-4 text-[#A78BFA]" />
-                  2. Secret Encryption Key
+            <div className="flex flex-wrap gap-2.5">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => navigate('/upload', { replace: true })}
+                leftIcon={<Upload className="h-4 w-4" />}
+              >
+                New File
+              </Button>
+              {!revoked && (
+                <Button
+                  type="button"
+                  variant="danger"
+                  onClick={() => setRevokeModalOpen(true)}
+                  leftIcon={<Trash2 className="h-4 w-4" />}
+                >
+                  Revoke Share
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Telemetry strip */}
+          <div className="mt-6 grid gap-3 border-t border-slate-200/80 pt-5 dark:border-white/[0.08] sm:grid-cols-2">
+            <div className="surface-muted flex items-center gap-3 p-3.5">
+              <Clock className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Expires On
+                </p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {formatExactDate(shareResult.expiresAt)}{' '}
+                  <span className="font-normal text-slate-500 dark:text-slate-400">
+                    ({formatRelativeExpiry(shareResult.expiresAt)})
+                  </span>
+                </p>
+              </div>
+            </div>
+            <div className="surface-muted flex items-center gap-3 p-3.5">
+              <Download className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Download Limit
+                </p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {shareResult.maxDownloads === null
+                    ? 'Unlimited downloads'
+                    : `Maximum ${shareResult.maxDownloads} download${shareResult.maxDownloads > 1 ? 's' : ''}`}
+                </p>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Out-of-Band Warning */}
+        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-xs leading-relaxed text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/[0.08] dark:text-amber-200 sm:text-sm">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <p>
+            <strong>Send URL &amp; Key through separate channels.</strong> Your secret decryption
+            key is displayed only once and never saved on any server. If lost, the document cannot
+            be recovered.
+          </p>
+        </div>
+
+        {/* Dual-Channel Handoff Grid */}
+        <div className="mt-5 grid gap-5 lg:grid-cols-12">
+          {/* Channel A: URL + QR */}
+          <div className="glass-card p-6 lg:col-span-6">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                <Link2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                Channel A · Sharing URL
+              </span>
+              <Badge variant="neutral">Link Only</Badge>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+              <input
+                type="text"
+                readOnly
+                value={shareResult.shareUrl}
+                aria-label="Unique sharing URL"
+                className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-white/10 dark:bg-[#06080F] dark:text-slate-200"
+              />
+              <Button
+                type="button"
+                onClick={handleCopyLink}
+                disabled={revoked}
+                className="shrink-0"
+                leftIcon={
+                  linkClipboard.copied ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )
+                }
+              >
+                {linkClipboard.copied ? 'Copied' : 'Copy URL'}
+              </Button>
+            </div>
+
+            <div className="mt-6 flex flex-col items-center rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5 text-center dark:border-white/[0.07] dark:bg-[#06080F]/60">
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-transparent">
+                <QRCodeSVG
+                  value={shareResult.shareUrl}
+                  size={148}
+                  level="M"
+                  includeMargin={false}
+                  bgColor="#FFFFFF"
+                  fgColor="#06080F"
+                />
+              </div>
+              <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+                QR code encodes only the sharing URL — never the secret key.
+              </p>
+            </div>
+          </div>
+
+          {/* Channel B: Secret Key */}
+          <div className="glass-card glow-border flex flex-col justify-between p-6 lg:col-span-6">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                  <KeyRound className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                  Channel B · Secret Encryption Key
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowKey((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
                 >
                   {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                   {showKey ? 'Hide' : 'Show'}
                 </button>
               </div>
-              <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
+
+              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                 <input
                   type={showKey ? 'text' : 'password'}
                   readOnly
                   value={shareResult.secretKey}
                   aria-label="Secret encryption key"
-                  className="w-full min-w-0 rounded-xl border border-[#A78BFA]/35 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#A78BFA] dark:bg-[#080B14] dark:text-[#C4B5FD]"
+                  className="w-full min-w-0 rounded-xl border border-violet-300 bg-violet-50/50 px-3.5 py-2.5 font-mono text-xs font-semibold text-violet-950 focus:outline-none focus:ring-2 focus:ring-violet-500 dark:border-violet-400/35 dark:bg-[#06080F] dark:text-violet-200"
                 />
                 <Button
                   type="button"
@@ -227,7 +303,7 @@ export const ShareSuccessPage: React.FC = () => {
                   className="shrink-0"
                   leftIcon={
                     keyClipboard.copied ? (
-                      <Check className="h-4 w-4 text-emerald-400" />
+                      <Check className="h-4 w-4 text-emerald-500" />
                     ) : (
                       <Copy className="h-4 w-4" />
                     )
@@ -236,82 +312,15 @@ export const ShareSuccessPage: React.FC = () => {
                   {keyClipboard.copied ? 'Copied' : 'Copy Key'}
                 </Button>
               </div>
-              <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
-                Recommended: send the URL via email and send this key over Signal, SMS, or voice.
-              </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="glass-card p-4">
-                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <Clock className="h-4 w-4 text-[#7C8CFF]" />
-                  <span>Expires On</span>
-                </div>
-                <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-                  {formatExactDate(shareResult.expiresAt)}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {formatRelativeExpiry(shareResult.expiresAt)}
-                </p>
-              </div>
-
-              <div className="glass-card p-4">
-                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <Download className="h-4 w-4 text-[#A78BFA]" />
-                  <span>Download Limit</span>
-                </div>
-                <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-                  {shareResult.maxDownloads === null
-                    ? 'Unlimited downloads'
-                    : `Maximum ${shareResult.maxDownloads} download${shareResult.maxDownloads > 1 ? 's' : ''}`}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Enforced atomically in PostgreSQL
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between gap-5 lg:col-span-4">
-            <div className="glass-card flex flex-col items-center p-6 text-center">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Share URL QR Code
+            <div className="surface-muted mt-6 space-y-2.5 p-4 text-xs text-slate-600 dark:text-slate-300">
+              <p className="font-semibold text-slate-900 dark:text-white">
+                Recommended Delivery Pattern
               </p>
-              <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-transparent dark:shadow-md">
-                <QRCodeSVG
-                  value={shareResult.shareUrl}
-                  size={160}
-                  level="M"
-                  includeMargin={false}
-                  bgColor="#FFFFFF"
-                  fgColor="#080B14"
-                />
-              </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Encodes only the sharing URL — never includes your secret key.
-              </p>
-            </div>
-
-            <div className="space-y-2.5">
-              <Button
-                type="button"
-                className="w-full"
-                onClick={() => navigate('/upload', { replace: true })}
-                leftIcon={<Upload className="h-4 w-4" />}
-              >
-                Encrypt Another File
-              </Button>
-              {!revoked && (
-                <Button
-                  type="button"
-                  variant="danger"
-                  className="w-full"
-                  onClick={() => setRevokeModalOpen(true)}
-                  leftIcon={<Trash2 className="h-4 w-4" />}
-                >
-                  Revoke Share Now
-                </Button>
-              )}
+              <p>1. Send the Sharing URL via email, Slack, or ticket.</p>
+              <p>2. Send the SSK1 Secret Key separately via Signal, SMS, or voice.</p>
+              <p>3. Both are required locally in the recipient&apos;s browser to decrypt.</p>
             </div>
           </div>
         </div>

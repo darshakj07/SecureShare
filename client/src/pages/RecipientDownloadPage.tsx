@@ -259,7 +259,7 @@ export const RecipientDownloadPage: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             className="glass-card-elevated p-6 text-center sm:p-10"
           >
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-500/15 text-red-400 ring-1 ring-red-500/30">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400">
               {loadState.kind === 'expired' ? (
                 <Clock className="h-8 w-8" />
               ) : (
@@ -304,222 +304,236 @@ export const RecipientDownloadPage: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-card-elevated glow-border p-6 sm:p-8"
+            className="glass-card-elevated glow-border overflow-hidden"
           >
-            {/* Header */}
-            <div className="text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7C8CFF]/20 to-[#A78BFA]/20 text-[#7C8CFF] ring-1 ring-[#7C8CFF]/30">
-                {decryptedOutput ? (
-                  <FileCheck2 className="h-8 w-8 text-emerald-400" />
-                ) : (
-                  <FileLock2 className="h-8 w-8" />
-                )}
-              </div>
+            {/* Dynamic Top Accent Strip */}
+            <div
+              className={`h-1.5 w-full ${
+                decryptedOutput
+                  ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500'
+                  : 'bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400'
+              }`}
+            />
 
-              <div className="mt-4 flex justify-center">
-                <Badge variant={decryptedOutput ? 'success' : 'brand'}>
-                  {decryptedOutput ? (
-                    <>
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Decrypted Locally</span>
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="h-3.5 w-3.5" />
-                      <span>End-to-End Encrypted Vault</span>
-                    </>
-                  )}
-                </Badge>
-              </div>
-
-              <h1 className="mt-3 font-display text-2xl font-bold text-slate-950 dark:text-white">
-                {decryptedOutput ? decryptedOutput.metadata.name : 'Encrypted Document Ready'}
-              </h1>
-              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-                {decryptedOutput
-                  ? `Verified ${formatBytes(decryptedOutput.metadata.size)} original file ready to save.`
-                  : 'Enter the secret decryption key shared with you to unlock this document locally.'}
-              </p>
-            </div>
-
-            {/* Safe Share Metadata */}
-            <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-[#0D1220]/70">
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Encrypted Size
-                </p>
-                <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                  {formatBytes(loadState.meta.encryptedFileSize)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Expires
-                </p>
-                <p
-                  className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white"
-                  title={formatExactDate(loadState.meta.expiresAt)}
+            <div className="p-6 sm:p-8">
+              <div className="text-center">
+                <div
+                  className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl ${
+                    decryptedOutput
+                      ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'
+                      : 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400'
+                  }`}
                 >
-                  {formatRelativeExpiry(loadState.meta.expiresAt)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Remaining Downloads
-                </p>
-                <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                  {loadState.meta.remainingDownloads === null
-                    ? 'Unlimited'
-                    : loadState.meta.remainingDownloads}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Cipher Suite
-                </p>
-                <p className="mt-0.5 font-mono text-xs font-semibold text-[#7C8CFF]">
-                  AES-256-GCM v{loadState.meta.encryptionVersion}
-                </p>
-              </div>
-            </div>
+                  {decryptedOutput ? (
+                    <FileCheck2 className="h-8 w-8" />
+                  ) : (
+                    <FileLock2 className="h-8 w-8" />
+                  )}
+                </div>
 
-            {/* Decrypted Download State */}
-            {decryptedOutput ? (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="mt-6 space-y-4"
-              >
-                <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.08] p-4 text-xs text-emerald-800 dark:text-emerald-200">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                  <p>
-                    All {loadState.meta.chunkCount} encrypted chunk
-                    {loadState.meta.chunkCount > 1 ? 's' : ''} passed AES-256-GCM integrity
-                    authentication locally in your browser.
+                <div className="mt-4 flex justify-center">
+                  <Badge variant={decryptedOutput ? 'success' : 'brand'}>
+                    {decryptedOutput ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Authenticated &amp; Decrypted Locally</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-3.5 w-3.5" />
+                        <span>End-to-End Encrypted Vault</span>
+                      </>
+                    )}
+                  </Badge>
+                </div>
+
+                <h1 className="mt-3 break-words font-display text-2xl font-bold text-slate-950 dark:text-white">
+                  {decryptedOutput ? decryptedOutput.metadata.name : 'Encrypted Document Ready'}
+                </h1>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+                  {decryptedOutput
+                    ? `Verified ${formatBytes(decryptedOutput.metadata.size)} original file ready to save.`
+                    : 'Enter the secret key sent separately to unlock and decrypt this file inside your browser.'}
+                </p>
+              </div>
+
+              {/* Telemetry Grid */}
+              <div className="surface-muted mt-6 grid grid-cols-2 gap-3 p-4">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Encrypted Size
+                  </p>
+                  <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
+                    {formatBytes(loadState.meta.encryptedFileSize)}
                   </p>
                 </div>
-
-                <Button
-                  type="button"
-                  size="lg"
-                  className="w-full"
-                  onClick={() =>
-                    triggerBrowserDownload(decryptedOutput.blob, decryptedOutput.metadata.name)
-                  }
-                  leftIcon={<Download className="h-4 w-4" />}
-                >
-                  Download Original File
-                </Button>
-              </motion.div>
-            ) : (
-              <form onSubmit={handleSubmit(onDecrypt)} className="mt-6 space-y-4">
                 <div>
-                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    <label htmlFor="secretKey" className="flex items-center gap-1.5">
-                      <KeyRound className="h-3.5 w-3.5 text-[#A78BFA]" />
-                      Secret Encryption Key
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setShowKey((prev) => !prev)}
-                      className="inline-flex items-center gap-1 normal-case font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                    >
-                      {showKey ? (
-                        <>
-                          <EyeOff className="h-3.5 w-3.5" /> Hide
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="h-3.5 w-3.5" /> Show
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <input
-                    id="secretKey"
-                    type={showKey ? 'text' : 'password'}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="SSK1.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                    disabled={isProcessing}
-                    {...register('secretKey')}
-                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#7C8CFF] focus:outline-none focus:ring-2 focus:ring-[#7C8CFF]/30 dark:border-white/15 dark:bg-[#080B14] dark:text-slate-100"
-                  />
-
-                  {errors.secretKey && (
-                    <p role="alert" className="mt-1.5 text-xs text-red-500 dark:text-red-400">
-                      {errors.secretKey.message}
-                    </p>
-                  )}
-                </div>
-
-                {/* Progress Indicator */}
-                {isProcessing && (
-                  <div className="space-y-3 rounded-xl border border-[#7C8CFF]/25 bg-[#7C8CFF]/[0.06] p-4">
-                    <div className="flex items-center justify-between text-xs font-medium text-slate-800 dark:text-slate-200">
-                      <span>
-                        {phase === 'verifying_key'
-                          ? 'Verifying secret key locally...'
-                          : phase === 'downloading'
-                            ? 'Downloading encrypted container...'
-                            : 'Authenticating & decrypting chunks...'}
-                      </span>
-                      <span className="font-mono text-[#7C8CFF]">
-                        {phase === 'downloading'
-                          ? `${downloadProgress}%`
-                          : phase === 'decrypting'
-                            ? `${decryptProgress}%`
-                            : '...'}
-                      </span>
-                    </div>
-
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-                      <motion.div
-                        initial={{ width: '10%' }}
-                        animate={{
-                          width:
-                            phase === 'verifying_key'
-                              ? '20%'
-                              : phase === 'downloading'
-                                ? `${Math.max(10, downloadProgress)}%`
-                                : `${Math.max(10, decryptProgress)}%`,
-                        }}
-                        className="h-full rounded-full bg-gradient-to-r from-[#7C8CFF] to-[#A78BFA]"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {decryptError && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2.5 rounded-xl border border-red-500/35 bg-red-500/[0.08] p-3.5 text-xs text-red-700 dark:text-red-300"
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Expires
+                  </p>
+                  <p
+                    className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white"
+                    title={formatExactDate(loadState.meta.expiresAt)}
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-                    <div>
-                      <p className="font-semibold">{decryptError.title}</p>
-                      <p className="mt-0.5 opacity-90">{decryptError.detail}</p>
-                    </div>
-                  </div>
-                )}
+                    {formatRelativeExpiry(loadState.meta.expiresAt)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Remaining Downloads
+                  </p>
+                  <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
+                    {loadState.meta.remainingDownloads === null
+                      ? 'Unlimited'
+                      : loadState.meta.remainingDownloads}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Cipher Suite
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                    AES-256-GCM v{loadState.meta.encryptionVersion}
+                  </p>
+                </div>
+              </div>
 
-                <Button
-                  type="submit"
-                  size="lg"
-                  className="w-full"
-                  isLoading={isProcessing}
-                  leftIcon={<ShieldCheck className="h-4 w-4" />}
+              {decryptedOutput ? (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="mt-6 space-y-4"
                 >
-                  {isProcessing ? 'Decrypting Locally...' : 'Verify & Decrypt File'}
-                </Button>
+                  <div className="flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50/90 p-4 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/[0.08] dark:text-emerald-200">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <p>
+                      All {loadState.meta.chunkCount} encrypted chunk
+                      {loadState.meta.chunkCount > 1 ? 's' : ''} passed AES-256-GCM integrity
+                      authentication locally in your browser.
+                    </p>
+                  </div>
 
-                <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
-                  Your secret key is processed strictly inside your browser and is never sent to
-                  our servers.
-                </p>
-              </form>
-            )}
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="w-full"
+                    onClick={() =>
+                      triggerBrowserDownload(decryptedOutput.blob, decryptedOutput.metadata.name)
+                    }
+                    leftIcon={<Download className="h-4 w-4" />}
+                  >
+                    Download Original File
+                  </Button>
+                </motion.div>
+              ) : (
+                <form onSubmit={handleSubmit(onDecrypt)} className="mt-6 space-y-4">
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      <label htmlFor="secretKey" className="flex items-center gap-1.5">
+                        <KeyRound className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" />
+                        Secret Encryption Key
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowKey((prev) => !prev)}
+                        className="inline-flex items-center gap-1 normal-case font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      >
+                        {showKey ? (
+                          <>
+                            <EyeOff className="h-3.5 w-3.5" /> Hide
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="h-3.5 w-3.5" /> Show
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <input
+                      id="secretKey"
+                      type={showKey ? 'text' : 'password'}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="SSK1.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                      disabled={isProcessing}
+                      {...register('secretKey')}
+                      className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-xs text-slate-950 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 dark:border-white/15 dark:bg-[#06080F] dark:text-slate-100"
+                    />
+
+                    {errors.secretKey && (
+                      <p role="alert" className="mt-1.5 text-xs text-red-600 dark:text-red-400">
+                        {errors.secretKey.message}
+                      </p>
+                    )}
+                  </div>
+
+                  {isProcessing && (
+                    <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-400/25 dark:bg-indigo-500/10">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <span>
+                          {phase === 'verifying_key'
+                            ? 'Verifying secret key locally...'
+                            : phase === 'downloading'
+                              ? 'Downloading encrypted container...'
+                              : 'Authenticating & decrypting chunks...'}
+                        </span>
+                        <span className="font-mono text-indigo-600 dark:text-indigo-400">
+                          {phase === 'downloading'
+                            ? `${downloadProgress}%`
+                            : phase === 'decrypting'
+                              ? `${decryptProgress}%`
+                              : '...'}
+                        </span>
+                      </div>
+
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                        <motion.div
+                          initial={{ width: '10%' }}
+                          animate={{
+                            width:
+                              phase === 'verifying_key'
+                                ? '20%'
+                                : phase === 'downloading'
+                                  ? `${Math.max(10, downloadProgress)}%`
+                                  : `${Math.max(10, decryptProgress)}%`,
+                          }}
+                          className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-cyan-500 dark:from-indigo-400 dark:to-cyan-400"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {decryptError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 rounded-xl border border-red-300 bg-red-50/90 p-3.5 text-xs text-red-800 dark:border-red-500/35 dark:bg-red-500/[0.08] dark:text-red-300"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                      <div>
+                        <p className="font-semibold">{decryptError.title}</p>
+                        <p className="mt-0.5 opacity-90">{decryptError.detail}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    isLoading={isProcessing}
+                    leftIcon={<ShieldCheck className="h-4 w-4" />}
+                  >
+                    {isProcessing ? 'Decrypting Locally...' : 'Verify & Decrypt File'}
+                  </Button>
+
+                  <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
+                    Processed strictly inside your browser — your secret key never leaves this
+                    device.
+                  </p>
+                </form>
+              )}
+            </div>
           </motion.div>
         )}
       </div>

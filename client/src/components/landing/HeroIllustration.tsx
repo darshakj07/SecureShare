@@ -1,237 +1,269 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { motion } from 'framer-motion';
-import { Cloud, FileText, KeyRound, Lock, ShieldCheck, UserCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Cloud,
+  FileCheck2,
+  FileText,
+  KeyRound,
+  Lock,
+  ShieldCheck,
+  Unlock,
+} from 'lucide-react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
-const CIPHER_SAMPLES = [
-  'a9f4 3c8e 71b0 d24a',
-  '8e21 f09c 44ab 9f12',
-  'c73d 19a4 5e80 2b6c',
+const CHUNKS = [
+  { id: 'CHK-00', iv: '9f4a…0000', tag: 'a7c3…e19b' },
+  { id: 'CHK-01', iv: '9f4a…0001', tag: '4b82…09f4' },
+  { id: 'CHK-02', iv: '9f4a…0002', tag: 'd10e…77c2' },
 ];
 
 export const HeroIllustration: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
-  const [stage, setStage] = useState<'plaintext' | 'encrypting' | 'sealed'>('plaintext');
+  const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt');
+  const [activeChunk, setActiveChunk] = useState(0);
 
   useEffect(() => {
-    if (reducedMotion || !containerRef.current) {
-      setStage('sealed');
-      return;
-    }
+    if (reducedMotion || !containerRef.current) return;
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ repeat: -1, repeatDelay: 1.0 });
-
-      tl.call(() => setStage('plaintext'))
-        .fromTo(
-          '.hero-packet',
-          { x: -10, opacity: 0, scale: 0.8 },
-          { x: 0, opacity: 1, scale: 1, duration: 0.55, stagger: 0.1, ease: 'power2.out' }
-        )
-        .call(() => setStage('encrypting'))
-        .to('.hero-beam', {
-          strokeDashoffset: 0,
-          duration: 1.0,
-          ease: 'power2.inOut',
-        })
-        .to(
-          '.hero-lock-ring',
-          {
-            rotate: 360,
-            duration: 1.25,
-            ease: 'power2.inOut',
-            transformOrigin: 'center center',
-          },
-          '<'
-        )
-        .call(() => setStage('sealed'))
-        .to('.hero-cipher-line', {
-          opacity: 1,
-          duration: 0.4,
-          stagger: 0.08,
-          ease: 'power2.out',
-        })
-        .to({}, { duration: 2.2 })
-        .to('.hero-cipher-line', { opacity: 0.4, duration: 0.35 });
+      const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.6 });
+      tl.call(() => setActiveChunk(0))
+        .to('.stage-pulse', { opacity: 1, scale: 1.04, duration: 0.5, ease: 'power2.out' })
+        .call(() => setActiveChunk(1))
+        .to('.stage-pulse', { opacity: 0.85, scale: 1, duration: 0.55 })
+        .call(() => setActiveChunk(2))
+        .to('.stage-pulse', { opacity: 1, scale: 1.03, duration: 0.55 })
+        .to({}, { duration: 1.4 });
     }, containerRef);
 
     return () => ctx.revert();
-  }, [reducedMotion]);
+  }, [reducedMotion, mode]);
+
+  const isEncrypt = mode === 'encrypt';
 
   return (
     <div
       ref={containerRef}
-      className="relative mx-auto w-full max-w-xl select-none"
-      aria-label="Interactive illustration showing browser-side AES-256-GCM encryption into private storage and recipient decryption"
+      className="relative mx-auto w-full max-w-5xl select-none"
+      aria-label="Interactive cryptographic stage demonstrating browser-side encryption and recipient decryption"
     >
-      <div className="pointer-events-none absolute -inset-4 rounded-3xl bg-gradient-to-tr from-[#7C8CFF]/25 via-[#A78BFA]/15 to-sky-400/20 blur-2xl" />
+      <div className="pointer-events-none absolute -inset-3 rounded-[30px] bg-gradient-to-r from-indigo-500/20 via-violet-500/15 to-cyan-400/20 blur-2xl dark:from-indigo-500/25 dark:via-violet-500/20 dark:to-cyan-400/20" />
 
-      <div className="glass-card-elevated glow-border relative overflow-hidden p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-3.5 dark:border-white/[0.08]">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-            <span className="ml-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
-              browser://aes-256-gcm
+      <div className="glass-card-elevated glow-border relative overflow-hidden">
+        {/* Window Header + Interactive Mode Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/80 px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.02] sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-400/90" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400/90" />
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/90" />
+            </div>
+            <span className="hidden font-mono text-[11px] text-slate-500 dark:text-slate-400 sm:inline">
+              {isEncrypt
+                ? 'webcrypto://sender-vault/encrypt'
+                : 'webcrypto://recipient-vault/verify-decrypt'}
             </span>
           </div>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-              stage === 'sealed'
-                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
-                : stage === 'encrypting'
-                  ? 'bg-[#7C8CFF]/20 text-[#5263F3] dark:text-[#A5B4FC]'
-                  : 'bg-slate-200/70 text-slate-600 dark:bg-white/10 dark:text-slate-300'
-            }`}
+
+          <div
+            className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-[#06080F]"
+            role="tablist"
+            aria-label="Preview cryptographic direction"
           >
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-            {stage === 'plaintext'
-              ? 'Local File Ready'
-              : stage === 'encrypting'
-                ? 'Encrypting Chunks...'
-                : 'Sealed in Vault'}
-          </span>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isEncrypt}
+              onClick={() => setMode('encrypt')}
+              className={`rounded-lg px-3 py-1 text-[11px] font-semibold transition-all ${
+                isEncrypt
+                  ? 'bg-indigo-600 text-white shadow-sm dark:bg-indigo-500'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              Sender Encrypt
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isEncrypt}
+              onClick={() => setMode('decrypt')}
+              className={`rounded-lg px-3 py-1 text-[11px] font-semibold transition-all ${
+                !isEncrypt
+                  ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              Recipient Decrypt
+            </button>
+          </div>
         </div>
 
-        {/* Encryption pipeline */}
-        <div className="mt-5 grid grid-cols-1 items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
-          <motion.div
-            whileHover={{ y: -2 }}
-            className="rounded-xl border border-slate-200/80 bg-slate-50/90 p-3.5 dark:border-white/[0.08] dark:bg-[#0D1220]/90"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#7C8CFF]/15 text-[#7C8CFF]">
-                <FileText className="h-4 w-4" />
+        {/* 3-Column Cryptographic Pipeline */}
+        <div className="grid gap-4 p-5 sm:p-7 lg:grid-cols-12 lg:items-center">
+          {/* Column 1: Source */}
+          <div className="surface-muted p-4 lg:col-span-4">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {isEncrypt ? '01 · Local Device' : '01 · Private Storage'}
+              </span>
+              <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300">
+                {isEncrypt ? 'Plaintext' : 'Ciphertext'}
+              </span>
+            </div>
+
+            <div className="mt-3.5 flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                {isEncrypt ? <FileText className="h-5 w-5" /> : <Cloud className="h-5 w-5" />}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                  contract-final.pdf
+                <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  {isEncrypt ? 'q4-merger-brief.pdf' : 'shares/8f2a…c91e.ssenc'}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  12.4 MB &bull; Plaintext
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {isEncrypt ? '14.2 MB · Never uploaded raw' : 'Signed URL · 120s TTL'}
                 </p>
               </div>
             </div>
-            <div className="mt-3 space-y-1.5">
-              <div className="hero-packet h-1.5 w-full rounded-full bg-slate-300/90 dark:bg-slate-700" />
-              <div className="hero-packet h-1.5 w-4/5 rounded-full bg-slate-300/70 dark:bg-slate-700/80" />
-              <div className="hero-packet h-1.5 w-3/5 rounded-full bg-slate-300/60 dark:bg-slate-700/60" />
-            </div>
-            <p className="mt-2.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-              Never leaves device unencrypted
-            </p>
-          </motion.div>
 
-          <div className="relative flex flex-col items-center justify-center py-1">
-            <svg
-              className="hidden h-10 w-20 sm:block"
-              viewBox="0 0 80 40"
-              fill="none"
-              aria-hidden="true"
+            <div className="mt-4 space-y-1.5 rounded-xl border border-slate-200/70 bg-white p-3 font-mono text-[11px] dark:border-white/[0.06] dark:bg-[#06080F]">
+              <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                <span>Filename</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  {isEncrypt ? 'Encrypted in browser' : 'Locked until key'}
+                </span>
+              </div>
+              <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                <span>Key Location</span>
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                  Browser RAM only
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Column 2: Web Crypto Engine Core */}
+          <div className="flex flex-col items-center lg:col-span-4">
+            <motion.div
+              key={mode}
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.25 }}
+              className="stage-pulse w-full rounded-2xl border border-indigo-200 bg-gradient-to-b from-indigo-50/90 to-white p-4 dark:border-indigo-400/25 dark:from-indigo-500/15 dark:to-[#0C101C]"
             >
-              <path
-                d="M2 20 H78"
-                stroke="rgba(124,140,255,0.22)"
-                strokeWidth="2"
-                strokeDasharray="4 4"
-              />
-              <path
-                className="hero-beam"
-                d="M2 20 H78"
-                stroke="url(#secureshare-beam)"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeDasharray="80"
-                strokeDashoffset="80"
-              />
-              <defs>
-                <linearGradient id="secureshare-beam" x1="0" y1="0" x2="80" y2="0">
-                  <stop offset="0%" stopColor="#7C8CFF" />
-                  <stop offset="100%" stopColor="#A78BFA" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="relative sm:-mt-9 flex h-13 w-13 h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7C8CFF] to-[#A78BFA] text-white shadow-glow">
-              <div className="hero-lock-ring absolute -inset-1.5 rounded-2xl border border-dashed border-[#7C8CFF]/60" />
-              <Lock className="h-5 w-5" />
-            </div>
-            <span className="mt-2 font-mono text-[10px] font-medium text-[#7C8CFF]">
-              AES-256-GCM
-            </span>
-          </div>
-
-          <motion.div
-            whileHover={{ y: -2 }}
-            className="rounded-xl border border-indigo-200/90 bg-indigo-50/75 p-3.5 text-slate-900 dark:border-[#7C8CFF]/30 dark:bg-[#0D1220] dark:text-slate-100"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Cloud className="h-4 w-4 text-violet-600 dark:text-[#A78BFA]" />
-                <span className="text-xs font-semibold">Private Storage</span>
-              </div>
-              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div className="mt-2.5 space-y-1 font-mono text-[10px] text-indigo-700 dark:text-[#A5B4FC]">
-              {CIPHER_SAMPLES.map((line, i) => (
-                <div
-                  key={i}
-                  className="hero-cipher-line truncate rounded border border-indigo-200/70 bg-white/90 px-2 py-0.5 opacity-90 dark:border-transparent dark:bg-white/[0.04]"
-                >
-                  {line}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-glow ${
+                      isEncrypt
+                        ? 'bg-gradient-to-br from-indigo-600 to-violet-600'
+                        : 'bg-gradient-to-br from-emerald-600 to-teal-500'
+                    }`}
+                  >
+                    {isEncrypt ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+                  </div>
+                  <div>
+                    <p className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                      AES-256-GCM
+                    </p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      {isEncrypt ? 'Sealing authenticated chunks' : 'Verifying GCM auth tags'}
+                    </p>
+                  </div>
                 </div>
-              ))}
-            </div>
-            <p className="mt-2 text-[10px] text-slate-600 dark:text-slate-400">
-              Bucket: encrypted-files &bull; Private
-            </p>
-          </motion.div>
-        </div>
+                <ArrowRight className="hidden h-4 w-4 text-indigo-500 lg:block" />
+              </div>
 
-        {/* Split credential & recipient bar */}
-        <div className="mt-5 grid gap-2.5 rounded-xl border border-slate-200/80 bg-slate-100/70 p-3 dark:border-white/[0.07] dark:bg-white/[0.03] sm:grid-cols-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-500 dark:text-sky-400">
-              <ShieldCheck className="h-3.5 w-3.5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-                Sharing URL
-              </p>
-              <p className="truncate font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                /share/9f4c...
-              </p>
-            </div>
+              <div className="mt-3.5 space-y-1.5">
+                {CHUNKS.map((chunk, idx) => {
+                  const isActive = idx === activeChunk;
+                  return (
+                    <div
+                      key={chunk.id}
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 font-mono text-[10px] transition-all ${
+                        isActive
+                          ? 'border-indigo-400/70 bg-indigo-500/10 text-indigo-800 dark:border-indigo-400/50 dark:bg-indigo-400/15 dark:text-indigo-200'
+                          : 'border-slate-200/80 bg-white/80 text-slate-500 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-slate-400'
+                      }`}
+                    >
+                      <span className="font-semibold">{chunk.id}</span>
+                      <span>IV {chunk.iv}</span>
+                      <span className="text-emerald-600 dark:text-emerald-400">
+                        TAG {chunk.tag}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#A78BFA]/15 text-[#A78BFA]">
-              <KeyRound className="h-3.5 w-3.5" />
+          {/* Column 3: Output */}
+          <div className="surface-muted p-4 lg:col-span-4">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {isEncrypt ? '03 · Split Handoff' : '03 · Verified Output'}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="h-3 w-3" />
+                {isEncrypt ? 'Zero Plaintext' : 'Bit-Exact'}
+              </span>
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-                Secret Key
-              </p>
-              <p className="truncate font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                SSK1.8xK9...
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-500 dark:text-emerald-400">
-              <UserCheck className="h-3.5 w-3.5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-                Recipient
-              </p>
-              <p className="truncate font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                Local decrypt
-              </p>
-            </div>
+            {isEncrypt ? (
+              <div className="mt-3.5 space-y-2.5">
+                <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-white/[0.08] dark:bg-[#06080F]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400">
+                    <ShieldCheck className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold text-slate-900 dark:text-white">
+                      Channel A · Sharing URL
+                    </p>
+                    <p className="truncate font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                      /share/9f4c…7a2e (SHA-256 hashed)
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 rounded-xl border border-violet-200 bg-violet-50/70 p-2.5 dark:border-violet-400/25 dark:bg-violet-500/10">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-300">
+                    <KeyRound className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold text-slate-900 dark:text-white">
+                      Channel B · Secret Key
+                    </p>
+                    <p className="truncate font-mono text-[10px] text-violet-700 dark:text-violet-300">
+                      SSK1.8xK9… (Shown once)
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3.5 space-y-2.5">
+                <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                    <FileCheck2 className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      q4-merger-brief.pdf
+                    </p>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                      All GCM tags verified · Ready to save
+                    </p>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Any single-bit modification or wrong key aborts decryption immediately.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>

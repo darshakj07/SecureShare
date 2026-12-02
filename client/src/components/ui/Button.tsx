@@ -16,11 +16,11 @@ interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-r from-[#5B6CFF] via-[#6D6BFF] to-[#8B5CF6] dark:from-[#7C8CFF] dark:via-[#8B7CFF] dark:to-[#A78BFA] text-white shadow-[0_10px_28px_-8px_rgba(99,102,241,0.5)] dark:shadow-glow hover:brightness-110 border border-indigo-400/30 dark:border-white/15',
+    'bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 dark:from-indigo-500 dark:via-violet-500 dark:to-cyan-500 text-white shadow-glow hover:brightness-110 border border-indigo-400/30 dark:border-white/15',
   secondary:
-    'bg-slate-100 text-slate-900 hover:bg-slate-200/80 border border-slate-200/90 dark:bg-[#161D2D] dark:text-slate-100 dark:hover:bg-[#1E293B] dark:border-white/10',
+    'bg-slate-100 text-slate-900 hover:bg-slate-200/90 border border-slate-200 dark:bg-white/[0.07] dark:text-white dark:hover:bg-white/[0.12] dark:border-white/10',
   outline:
-    'bg-white/70 text-slate-900 border border-slate-300 hover:bg-slate-100/90 dark:bg-transparent dark:text-slate-100 dark:border-white/15 dark:hover:bg-white/5',
+    'bg-white text-slate-900 border border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/40 dark:bg-transparent dark:text-slate-100 dark:border-white/15 dark:hover:border-indigo-400/50 dark:hover:bg-white/[0.05]',
   ghost:
     'bg-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white',
   danger:
@@ -28,8 +28,8 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-[38px] px-3.5 text-xs gap-1.5 rounded-xl',
-  md: 'min-h-[44px] px-5 text-sm gap-2 rounded-xl',
+  sm: 'min-h-[36px] px-3.5 text-xs gap-1.5 rounded-xl',
+  md: 'min-h-[42px] px-5 text-sm gap-2 rounded-xl',
   lg: 'min-h-[48px] px-6 text-sm sm:text-base gap-2.5 rounded-2xl',
 };
 
@@ -56,7 +56,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         whileTap={isDisabled ? undefined : { scale: 0.985 }}
         transition={{ type: 'spring', stiffness: 450, damping: 28 }}
         disabled={isDisabled}
-        className={`inline-flex items-center justify-center font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C8CFF] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#080B14] disabled:cursor-not-allowed disabled:opacity-55 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+        className={`inline-flex items-center justify-center font-semibold tracking-[-0.01em] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#06080F] disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
         {...rest}
       >
         {isLoading ? (
