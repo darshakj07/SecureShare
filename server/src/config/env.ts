@@ -3,11 +3,24 @@ import { z } from 'zod';
 
 dotenv.config();
 
+const optionalUrl = z.preprocess(
+  (val) => {
+    if (typeof val !== 'string') return undefined;
+    const trimmed = val.trim().replace(/\/+$/, '');
+    if (!trimmed) return undefined;
+    if (!/^https?:\/\//i.test(trimmed)) {
+      return `https://${trimmed}`;
+    }
+    return trimmed;
+  },
+  z.string().url().optional()
+);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
-  FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+  FRONTEND_URL: optionalUrl,
   SUPABASE_URL: z.string().optional().default(''),
   SUPABASE_SECRET_KEY: z.string().optional().default(''),
   SUPABASE_PUBLISHABLE_KEY: z.string().optional().default(''),
@@ -27,11 +40,21 @@ if (!parsed.success) {
   throw new Error(`Invalid environment configuration: ${parsed.error.message}`);
 }
 
+const normalizedCorsOrigins = parsed.data.CORS_ORIGINS.split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const frontendUrl =
+  parsed.data.FRONTEND_URL ?? normalizedCorsOrigins[0] ?? 'http://localhost:5173';
+
+if (frontendUrl && !normalizedCorsOrigins.includes(frontendUrl)) {
+  normalizedCorsOrigins.push(frontendUrl);
+}
+
 export const env = {
   ...parsed.data,
-  corsOriginList: parsed.data.CORS_ORIGINS.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  FRONTEND_URL: frontendUrl,
+  corsOriginList: normalizedCorsOrigins,
 };
 
 export function assertSupabaseConfigured(): void {
