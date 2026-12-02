@@ -97,10 +97,10 @@ export const EncryptionStatus: React.FC<EncryptionStatusProps> = ({
     <div
       className={`rounded-2xl border p-4 sm:p-5 transition-colors ${
         stage === 'failed'
-          ? 'border-red-500/35 bg-red-500/[0.06]'
+          ? 'border-red-300 bg-red-50/90 dark:border-red-500/35 dark:bg-red-500/[0.06]'
           : stage === 'completed'
-            ? 'border-emerald-500/35 bg-emerald-500/[0.06]'
-            : 'border-slate-200/80 bg-slate-50/70 dark:border-white/[0.08] dark:bg-[#0D1220]/70'
+            ? 'border-emerald-300 bg-emerald-50/90 dark:border-emerald-500/35 dark:bg-emerald-500/[0.06]'
+            : 'border-slate-200 bg-slate-50/90 dark:border-white/[0.08] dark:bg-[#0D1220]/70'
       }`}
       aria-live="polite"
     >
@@ -108,10 +108,10 @@ export const EncryptionStatus: React.FC<EncryptionStatusProps> = ({
         <div
           className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
             stage === 'failed'
-              ? 'bg-red-500/15 text-red-400'
+              ? 'bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400'
               : stage === 'completed'
-                ? 'bg-emerald-500/15 text-emerald-400'
-                : 'bg-[#7C8CFF]/15 text-[#7C8CFF]'
+                ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'
+                : 'bg-indigo-100 text-indigo-600 dark:bg-[#7C8CFF]/15 dark:text-[#7C8CFF]'
           }`}
         >
           {isWorking && (

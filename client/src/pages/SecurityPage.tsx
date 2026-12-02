@@ -123,7 +123,7 @@ export const SecurityPage: React.FC = () => (
         <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white sm:text-xl">
           Encrypted Container Format (v1)
         </h2>
-        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs text-slate-200 dark:border-white/10">
+        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100/90 p-4 font-mono text-xs text-slate-800 dark:border-white/10 dark:bg-slate-950 dark:text-slate-200">
           <pre>{`Header (39 bytes):
   [0..4]   Magic            "SSENC" (5 bytes)
   [5]      Version          0x01 (1 byte)

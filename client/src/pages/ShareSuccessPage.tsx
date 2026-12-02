@@ -277,7 +277,7 @@ export const ShareSuccessPage: React.FC = () => {
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 Share URL QR Code
               </p>
-              <div className="mt-4 rounded-2xl bg-white p-4 shadow-md">
+              <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-transparent dark:shadow-md">
                 <QRCodeSVG
                   value={shareResult.shareUrl}
                   size={160}

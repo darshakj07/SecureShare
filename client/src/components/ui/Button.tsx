@@ -16,15 +16,15 @@ interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-r from-[#7C8CFF] via-[#8B7CFF] to-[#A78BFA] text-white shadow-glow hover:brightness-110 border border-white/15',
+    'bg-gradient-to-r from-[#5B6CFF] via-[#6D6BFF] to-[#8B5CF6] dark:from-[#7C8CFF] dark:via-[#8B7CFF] dark:to-[#A78BFA] text-white shadow-[0_10px_28px_-8px_rgba(99,102,241,0.5)] dark:shadow-glow hover:brightness-110 border border-indigo-400/30 dark:border-white/15',
   secondary:
-    'bg-slate-900 text-white hover:bg-slate-800 dark:bg-[#161D2D] dark:text-slate-100 dark:hover:bg-[#1E293B] border border-slate-200/20 dark:border-white/10',
+    'bg-slate-100 text-slate-900 hover:bg-slate-200/80 border border-slate-200/90 dark:bg-[#161D2D] dark:text-slate-100 dark:hover:bg-[#1E293B] dark:border-white/10',
   outline:
-    'bg-transparent text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/5',
+    'bg-white/70 text-slate-900 border border-slate-300 hover:bg-slate-100/90 dark:bg-transparent dark:text-slate-100 dark:border-white/15 dark:hover:bg-white/5',
   ghost:
-    'bg-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-950 dark:hover:text-white',
+    'bg-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white',
   danger:
-    'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 hover:bg-red-500/25',
+    'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30 dark:hover:bg-red-500/25',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

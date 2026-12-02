@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Lock, Shield } from 'lucide-react';
 
 export const Footer: React.FC = () => (
-  <footer className="mt-20 border-t border-slate-200/70 bg-white/40 dark:border-white/[0.07] dark:bg-[#080B14]/60">
+  <footer className="mt-20 border-t border-slate-200/80 bg-white/80 backdrop-blur-sm dark:border-white/[0.07] dark:bg-[#080B14]/60">
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="grid gap-10 md:grid-cols-4">
         <div className="md:col-span-2">

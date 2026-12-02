@@ -165,26 +165,26 @@ export const HeroIllustration: React.FC = () => {
 
           <motion.div
             whileHover={{ y: -2 }}
-            className="rounded-xl border border-[#7C8CFF]/30 bg-[#0D1220] p-3.5 text-slate-100"
+            className="rounded-xl border border-indigo-200/90 bg-indigo-50/75 p-3.5 text-slate-900 dark:border-[#7C8CFF]/30 dark:bg-[#0D1220] dark:text-slate-100"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Cloud className="h-4 w-4 text-[#A78BFA]" />
+                <Cloud className="h-4 w-4 text-violet-600 dark:text-[#A78BFA]" />
                 <span className="text-xs font-semibold">Private Storage</span>
               </div>
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="mt-2.5 space-y-1 font-mono text-[10px] text-[#A5B4FC]">
+            <div className="mt-2.5 space-y-1 font-mono text-[10px] text-indigo-700 dark:text-[#A5B4FC]">
               {CIPHER_SAMPLES.map((line, i) => (
                 <div
                   key={i}
-                  className="hero-cipher-line truncate rounded bg-white/[0.04] px-2 py-0.5 opacity-80"
+                  className="hero-cipher-line truncate rounded border border-indigo-200/70 bg-white/90 px-2 py-0.5 opacity-90 dark:border-transparent dark:bg-white/[0.04]"
                 >
                   {line}
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-[10px] text-slate-400">
+            <p className="mt-2 text-[10px] text-slate-600 dark:text-slate-400">
               Bucket: encrypted-files &bull; Private
             </p>
           </motion.div>

@@ -17,9 +17,9 @@ export const Navbar: React.FC = () => {
           to="/"
           className="group flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C8CFF]"
         >
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#7C8CFF] to-[#A78BFA] text-white shadow-glow transition-transform duration-300 group-hover:scale-105">
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#5B6CFF] to-[#8B5CF6] text-white shadow-glow transition-transform duration-300 group-hover:scale-105 dark:from-[#7C8CFF] dark:to-[#A78BFA]">
             <Lock className="h-4 w-4" strokeWidth={2.4} />
-            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#080B14] bg-emerald-400" />
+            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400 dark:border-[#080B14]" />
           </div>
           <div className="flex flex-col">
             <span className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-white">
@@ -82,10 +82,21 @@ export const Navbar: React.FC = () => {
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white/60 text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.09]"
+            className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50 px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.09]"
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {theme === 'dark' ? (
+              <>
+                <Sun className="h-4 w-4 text-amber-300" />
+                <span className="hidden sm:inline">Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-4 w-4 text-indigo-600" />
+                <span className="hidden sm:inline">Dark</span>
+              </>
+            )}
           </button>
 
           <Link to="/upload" className="hidden sm:block">

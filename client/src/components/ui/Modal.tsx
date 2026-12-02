@@ -40,7 +40,7 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm dark:bg-slate-950/75"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}

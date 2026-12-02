@@ -20,7 +20,7 @@ export const AmbientBackground: React.FC = () => {
       aria-hidden="true"
     >
       <div
-        className="absolute inset-0 opacity-[0.035] dark:opacity-[0.06]"
+        className="absolute inset-0 text-slate-900 opacity-[0.03] dark:text-white dark:opacity-[0.055]"
         style={{
           backgroundImage:
             'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
@@ -35,7 +35,7 @@ export const AmbientBackground: React.FC = () => {
             : { x: [0, 28, -16, 0], y: [0, -24, 18, 0], scale: [1, 1.06, 0.98, 1] }
         }
         transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-[#7C8CFF]/15 blur-[130px] dark:bg-[#7C8CFF]/20 sm:h-[34rem] sm:w-[34rem]"
+        className="absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-indigo-400/15 blur-[130px] dark:bg-[#7C8CFF]/20 sm:h-[34rem] sm:w-[34rem]"
       />
       <motion.div
         animate={
@@ -44,9 +44,9 @@ export const AmbientBackground: React.FC = () => {
             : { x: [0, -32, 20, 0], y: [0, 26, -18, 0], scale: [1, 0.95, 1.05, 1] }
         }
         transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute -right-24 top-1/4 h-[26rem] w-[26rem] rounded-full bg-[#A78BFA]/15 blur-[130px] dark:bg-[#A78BFA]/18 sm:h-[32rem] sm:w-[32rem]"
+        className="absolute -right-24 top-1/4 h-[26rem] w-[26rem] rounded-full bg-violet-400/15 blur-[130px] dark:bg-[#A78BFA]/18 sm:h-[32rem] sm:w-[32rem]"
       />
-      <div className="absolute bottom-[-12rem] left-1/4 h-[24rem] w-[30rem] rounded-full bg-sky-400/10 blur-[140px] dark:bg-sky-500/10" />
+      <div className="absolute bottom-[-12rem] left-1/4 h-[24rem] w-[30rem] rounded-full bg-sky-300/15 blur-[140px] dark:bg-sky-500/10" />
 
       {!reducedMotion &&
         PARTICLES.map((p, idx) => (

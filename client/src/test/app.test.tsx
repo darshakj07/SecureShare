@@ -63,11 +63,18 @@ describe('SecureShare Frontend UI & Zero-Knowledge Workflows', () => {
     expect(oversizedCheck.error).toMatch(/45 MB/i);
   });
 
-  it('renders responsive Navbar and toggles mobile menu cleanly', async () => {
+  it('renders responsive Navbar, toggles mobile menu, and switches dark/light themes cleanly', async () => {
     const user = userEvent.setup();
     renderWithProviders(<Navbar />);
 
     expect(screen.getByText('SecureShare')).toBeInTheDocument();
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    const themeBtn = screen.getByRole('button', { name: /switch to light theme/i });
+    await user.click(themeBtn);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(document.documentElement.style.colorScheme).toBe('light');
+
     const toggleBtn = screen.getByRole('button', { name: /toggle navigation menu/i });
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
 
