@@ -7,6 +7,9 @@ import type {
   ShareStatus,
 } from '../types/share.js';
 import { ConflictError, ServiceUnavailableError } from '../utils/errors.js';
+import { log } from '../utils/logger.js';
+
+type DbShareStatus = 'active' | 'expired' | 'deleted';
 
 interface RawDbShareRow {
   id: string;
@@ -21,7 +24,7 @@ interface RawDbShareRow {
   max_downloads: number | null;
   download_count: number;
   expires_at: string;
-  status: ShareStatus;
+  status: string;
   created_at: string;
 }
 
@@ -30,6 +33,7 @@ interface StoredMetadataEnvelope {
   fileId: string;
   data: string;
   revHash: string;
+  uploadDone?: boolean;
 }
 
 interface RpcDownloadRow {
@@ -43,14 +47,49 @@ interface RpcDownloadRow {
   status: ShareStatus | null;
 }
 
-function packMetadataEnvelope(input: CreateShareInput): string {
+function packMetadataEnvelope(
+  fileId: string,
+  encryptedMetadata: string,
+  revocationTokenHash: string,
+  uploadDone: boolean
+): string {
   const envelope: StoredMetadataEnvelope = {
     v: 1,
-    fileId: input.file_id,
-    data: input.encrypted_metadata,
-    revHash: input.revocation_token_hash,
+    fileId,
+    data: encryptedMetadata,
+    revHash: revocationTokenHash,
+    uploadDone,
   };
   return JSON.stringify(envelope);
+}
+
+function unpackMetadataEnvelope(raw: string | null): {
+  fileId: string;
+  encryptedMetadata: string;
+  revocationTokenHash: string;
+  uploadDone: boolean;
+} {
+  if (raw && raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as Partial<StoredMetadataEnvelope>;
+      if (parsed.v === 1 && typeof parsed.data === 'string') {
+        return {
+          fileId: parsed.fileId ?? '',
+          encryptedMetadata: parsed.data,
+          revocationTokenHash: parsed.revHash ?? '',
+          uploadDone: parsed.uploadDone !== false,
+        };
+      }
+    } catch {
+      // Fallback for plain string legacy rows
+    }
+  }
+  return {
+    fileId: '',
+    encryptedMetadata: raw ?? '',
+    revocationTokenHash: '',
+    uploadDone: true,
+  };
 }
 
 function parseVersionNumber(raw: string | number): number {
@@ -60,40 +99,56 @@ function parseVersionNumber(raw: string | number): number {
   return Number.isFinite(parsed) ? parsed : 1;
 }
 
-function mapRawRowToShareRecord(row: RawDbShareRow): ShareRecord {
-  let fileId = '';
-  let encryptedMetadata = row.encrypted_metadata ?? '';
-  let revocationTokenHash = '';
+function toDbStatus(status: ShareStatus): DbShareStatus {
+  switch (status) {
+    case 'revoked':
+      return 'deleted';
+    case 'expired':
+      return 'expired';
+    case 'pending':
+    case 'active':
+    case 'exhausted':
+    default:
+      return 'active';
+  }
+}
 
-  if (row.encrypted_metadata && row.encrypted_metadata.startsWith('{')) {
-    try {
-      const parsed = JSON.parse(row.encrypted_metadata) as Partial<StoredMetadataEnvelope>;
-      if (parsed.v === 1 && typeof parsed.data === 'string') {
-        fileId = parsed.fileId ?? '';
-        encryptedMetadata = parsed.data;
-        revocationTokenHash = parsed.revHash ?? '';
-      }
-    } catch {
-      // Fall back to raw encrypted_metadata string for legacy rows
-    }
+function mapRawRowToShareRecord(row: RawDbShareRow): ShareRecord {
+  const meta = unpackMetadataEnvelope(row.encrypted_metadata);
+  const downloadCount = row.download_count ?? 0;
+
+  let appStatus: ShareStatus;
+  if (row.status === 'deleted' || row.status === 'revoked') {
+    appStatus = 'revoked';
+  } else if (row.status === 'expired') {
+    appStatus = 'expired';
+  } else if (row.status === 'pending' || !meta.uploadDone) {
+    appStatus = 'pending';
+  } else if (
+    row.status === 'exhausted' ||
+    (row.max_downloads !== null && downloadCount >= row.max_downloads)
+  ) {
+    appStatus = 'exhausted';
+  } else {
+    appStatus = 'active';
   }
 
   return {
     id: row.id,
     token_hash: row.token_hash,
-    revocation_token_hash: revocationTokenHash,
-    file_id: fileId,
+    revocation_token_hash: meta.revocationTokenHash,
+    file_id: meta.fileId,
     storage_path: row.storage_path,
-    encrypted_metadata: encryptedMetadata,
+    encrypted_metadata: meta.encryptedMetadata,
     encryption_version: parseVersionNumber(row.encryption_version),
     nonce_prefix: row.nonce_prefix,
     encrypted_file_size: Number(row.encrypted_file_size),
     chunk_size: row.chunk_size ?? 1024 * 1024,
     chunk_count: row.chunk_count ?? 1,
     max_downloads: row.max_downloads,
-    download_count: row.download_count ?? 0,
+    download_count: downloadCount,
     expires_at: row.expires_at,
-    status: row.status,
+    status: appStatus,
     created_at: row.created_at,
   };
 }
@@ -107,7 +162,12 @@ export class SupabaseShareRepository implements ShareRepository {
       .insert({
         token_hash: input.token_hash,
         storage_path: input.storage_path,
-        encrypted_metadata: packMetadataEnvelope(input),
+        encrypted_metadata: packMetadataEnvelope(
+          input.file_id,
+          input.encrypted_metadata,
+          input.revocation_token_hash,
+          false
+        ),
         encryption_version: `v${input.encryption_version}`,
         nonce_prefix: input.nonce_prefix,
         encrypted_file_size: input.encrypted_file_size,
@@ -116,7 +176,7 @@ export class SupabaseShareRepository implements ShareRepository {
         max_downloads: input.max_downloads,
         download_count: 0,
         expires_at: input.expires_at,
-        status: 'pending',
+        status: 'active',
       })
       .select('*')
       .single();
@@ -125,6 +185,7 @@ export class SupabaseShareRepository implements ShareRepository {
       if (error.code === '23505') {
         throw new ConflictError('A share with this token already exists.', 'DUPLICATE_TOKEN');
       }
+      log('error', 'Supabase create share failed', { pgCode: error.code });
       throw new ServiceUnavailableError('Unable to create share record in database.');
     }
 
@@ -139,6 +200,7 @@ export class SupabaseShareRepository implements ShareRepository {
       .maybeSingle();
 
     if (error) {
+      log('error', 'Supabase findByTokenHash failed', { pgCode: error.code });
       throw new ServiceUnavailableError('Unable to query share record.');
     }
 
@@ -146,15 +208,34 @@ export class SupabaseShareRepository implements ShareRepository {
   }
 
   async markActive(id: string): Promise<ShareRecord> {
+    const { data: existing, error: fetchErr } = await this.supabase
+      .from('shares')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (fetchErr || !existing) {
+      throw new ConflictError('Share could not be finalized.');
+    }
+
+    const row = existing as RawDbShareRow;
+    const meta = unpackMetadataEnvelope(row.encrypted_metadata);
+    const updatedMetadata = packMetadataEnvelope(
+      meta.fileId,
+      meta.encryptedMetadata,
+      meta.revocationTokenHash,
+      true
+    );
+
     const { data, error } = await this.supabase
       .from('shares')
-      .update({ status: 'active' })
+      .update({ status: 'active', encrypted_metadata: updatedMetadata })
       .eq('id', id)
-      .eq('status', 'pending')
       .select('*')
       .single();
 
     if (error || !data) {
+      log('error', 'Supabase markActive failed', { pgCode: error?.code });
       throw new ConflictError('Share could not be finalized or is already active.');
     }
 
@@ -162,14 +243,18 @@ export class SupabaseShareRepository implements ShareRepository {
   }
 
   async markStatus(id: string, status: ShareStatus): Promise<void> {
-    const { error } = await this.supabase.from('shares').update({ status }).eq('id', id);
+    const { error } = await this.supabase
+      .from('shares')
+      .update({ status: toDbStatus(status) })
+      .eq('id', id);
+
     if (error) {
+      log('error', 'Supabase markStatus failed', { pgCode: error.code });
       throw new ServiceUnavailableError('Unable to update share status.');
     }
   }
 
   async authorizeDownloadAtomic(tokenHash: string): Promise<AtomicDownloadOutcome> {
-    // 1. Prefer PostgreSQL FOR UPDATE RPC when deployed
     const { data, error } = await this.supabase.rpc('authorize_share_download', {
       p_token_hash: tokenHash,
     });
@@ -207,8 +292,8 @@ export class SupabaseShareRepository implements ShareRepository {
       };
     }
 
-    // 2. If RPC is not yet installed (PGRST202), enforce atomic CAS update on download_count
     if (error.code !== 'PGRST202') {
+      log('error', 'Supabase authorize_share_download RPC failed', { pgCode: error.code });
       throw new ServiceUnavailableError('Unable to authorize download atomically.');
     }
 
@@ -217,7 +302,8 @@ export class SupabaseShareRepository implements ShareRepository {
 
   /**
    * Optimistic Compare-And-Swap fallback using PostgreSQL MVCC row locking.
-   * Ensures concurrent requests can never exceed max_downloads even before RPC migration runs.
+   * Ensures concurrent requests can never exceed max_downloads while staying compatible
+   * with tables constrained to status IN ('active', 'expired', 'deleted').
    */
   private async authorizeDownloadWithCas(tokenHash: string): Promise<AtomicDownloadOutcome> {
     const maxAttempts = 5;
@@ -237,19 +323,14 @@ export class SupabaseShareRepository implements ShareRepository {
         share.status === 'exhausted' ||
         (share.max_downloads !== null && share.download_count >= share.max_downloads)
       ) {
-        await this.markStatus(share.id, 'exhausted').catch(() => undefined);
         return { outcome: 'exhausted', share };
       }
 
       const nextCount = share.download_count + 1;
-      const nextStatus: ShareStatus =
-        share.max_downloads !== null && nextCount >= share.max_downloads
-          ? 'exhausted'
-          : 'active';
 
       const { data: updated, error: updateErr } = await this.supabase
         .from('shares')
-        .update({ download_count: nextCount, status: nextStatus })
+        .update({ download_count: nextCount })
         .eq('id', share.id)
         .eq('status', 'active')
         .eq('download_count', share.download_count)
@@ -257,6 +338,9 @@ export class SupabaseShareRepository implements ShareRepository {
         .maybeSingle();
 
       if (updateErr) {
+        log('error', 'Supabase atomic download counter update failed', {
+          pgCode: updateErr.code,
+        });
         throw new ServiceUnavailableError('Unable to update download counter atomically.');
       }
 
@@ -273,7 +357,6 @@ export class SupabaseShareRepository implements ShareRepository {
           status: mapped.status,
         };
       }
-      // Another concurrent request won the CAS race; loop and re-check quota
     }
 
     throw new ConflictError('High concurrency on this share. Please retry.', 'CONCURRENCY_RETRY');
@@ -288,15 +371,27 @@ export class SupabaseShareRepository implements ShareRepository {
       .from('shares')
       .select('*')
       .or(
-        `expires_at.lte.${nowIso},status.eq.revoked,status.eq.expired,and(status.eq.pending,created_at.lte.${stalePendingBeforeIso})`
+        `expires_at.lte.${nowIso},status.eq.deleted,status.eq.expired,created_at.lte.${stalePendingBeforeIso}`
       )
       .limit(limit);
 
     if (error) {
+      log('error', 'Supabase cleanup query failed', { pgCode: error.code });
       throw new ServiceUnavailableError('Failed to query expired shares for cleanup.');
     }
 
-    return ((data as RawDbShareRow[]) ?? []).map(mapRawRowToShareRecord);
+    const nowMs = new Date(nowIso).getTime();
+    const staleCutoffMs = new Date(stalePendingBeforeIso).getTime();
+
+    return ((data as RawDbShareRow[]) ?? [])
+      .map(mapRawRowToShareRecord)
+      .filter((row) => {
+        const isExpired = row.status === 'expired' || new Date(row.expires_at).getTime() <= nowMs;
+        const isRevoked = row.status === 'revoked';
+        const isStalePending =
+          row.status === 'pending' && new Date(row.created_at).getTime() <= staleCutoffMs;
+        return isExpired || isRevoked || isStalePending;
+      });
   }
 
   async deleteByIds(ids: string[]): Promise<number> {
@@ -307,6 +402,7 @@ export class SupabaseShareRepository implements ShareRepository {
       .in('id', ids);
 
     if (error) {
+      log('error', 'Supabase deleteByIds failed', { pgCode: error.code });
       throw new ServiceUnavailableError('Failed to purge expired share records.');
     }
 

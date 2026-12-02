@@ -66,13 +66,8 @@ BEGIN
     RETURN;
   END IF;
 
-  IF v_share.status = 'revoked' THEN
-    RETURN QUERY SELECT 'revoked'::TEXT, v_share.id, v_share.storage_path, v_share.encrypted_file_size, v_share.download_count, v_share.max_downloads, v_share.expires_at, v_share.status;
-    RETURN;
-  END IF;
-
-  IF v_share.status = 'pending' THEN
-    RETURN QUERY SELECT 'pending'::TEXT, v_share.id, v_share.storage_path, v_share.encrypted_file_size, v_share.download_count, v_share.max_downloads, v_share.expires_at, v_share.status;
+  IF v_share.status = 'deleted' THEN
+    RETURN QUERY SELECT 'revoked'::TEXT, v_share.id, v_share.storage_path, v_share.encrypted_file_size, v_share.download_count, v_share.max_downloads, v_share.expires_at, 'revoked'::TEXT;
     RETURN;
   END IF;
 
@@ -82,8 +77,7 @@ BEGIN
     RETURN;
   END IF;
 
-  IF v_share.status = 'exhausted' OR (v_share.max_downloads IS NOT NULL AND v_share.download_count >= v_share.max_downloads) THEN
-    UPDATE public.shares SET status = 'exhausted' WHERE id = v_share.id;
+  IF v_share.max_downloads IS NOT NULL AND v_share.download_count >= v_share.max_downloads THEN
     RETURN QUERY SELECT 'exhausted'::TEXT, v_share.id, v_share.storage_path, v_share.encrypted_file_size, v_share.download_count, v_share.max_downloads, v_share.expires_at, 'exhausted'::TEXT;
     RETURN;
   END IF;
@@ -95,8 +89,7 @@ BEGIN
   END;
 
   UPDATE public.shares
-  SET download_count = v_next_count,
-      status = v_next_status
+  SET download_count = v_next_count
   WHERE id = v_share.id;
 
   RETURN QUERY SELECT
