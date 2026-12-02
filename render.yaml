@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: secureshare-api
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SUPABASE_BUCKET
+        value: encrypted-files
+      - key: SIGNED_DOWNLOAD_TTL_SECONDS
+        value: "120"
+      - key: MAX_FILE_SIZE_BYTES
+        value: "47185920"
+      - key: MAX_ENCRYPTED_FILE_SIZE_BYTES
+        value: "52428800"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
