@@ -3,15 +3,62 @@ import { z } from 'zod';
 
 dotenv.config();
 
+export function normalizeOrigin(raw: string): string | null {
+  const unquoted = raw.trim().replace(/^['"]+|['"]+$/g, '').trim();
+  if (!unquoted) return null;
+  if (unquoted === '*') return '*';
+
+  const hasScheme = /^https?:\/\//i.test(unquoted);
+  const defaultScheme = /^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(unquoted)
+    ? 'http://'
+    : 'https://';
+  const withScheme = hasScheme ? unquoted : `${defaultScheme}${unquoted}`;
+
+  // Support explicit wildcard host patterns (e.g., https://client-*.vercel.app)
+  if (withScheme.includes('*')) {
+    const match = withScheme.match(/^(https?):\/\/([^/?#]+)/i);
+    if (!match) return null;
+    const scheme = match[1]!.toLowerCase();
+    const host = match[2]!.toLowerCase();
+    return `${scheme}://${host}`;
+  }
+
+  try {
+    return new URL(withScheme).origin.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function isOriginAllowed(origin: string, allowedOrigins: string[]): boolean {
+  const normalizedIncoming = normalizeOrigin(origin);
+  if (!normalizedIncoming || normalizedIncoming === '*') return false;
+
+  for (const entry of allowedOrigins) {
+    const allowed = normalizeOrigin(entry);
+    if (!allowed) continue;
+    if (allowed === '*' || allowed === normalizedIncoming) {
+      return true;
+    }
+    if (allowed.includes('*')) {
+      const escaped: string = allowed
+        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '[a-z0-9.-]+');
+      if (new RegExp(`^${escaped}$`).test(normalizedIncoming)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 const optionalUrl = z.preprocess(
   (val) => {
     if (typeof val !== 'string') return undefined;
-    const trimmed = val.trim().replace(/\/+$/, '');
-    if (!trimmed) return undefined;
-    if (!/^https?:\/\//i.test(trimmed)) {
-      return `https://${trimmed}`;
-    }
-    return trimmed;
+    const normalized = normalizeOrigin(val);
+    if (!normalized || normalized === '*' || normalized.includes('*')) return undefined;
+    return normalized;
   },
   z.string().url().optional()
 );
@@ -40,12 +87,16 @@ if (!parsed.success) {
   throw new Error(`Invalid environment configuration: ${parsed.error.message}`);
 }
 
-const normalizedCorsOrigins = parsed.data.CORS_ORIGINS.split(',')
-  .map((origin) => origin.trim().replace(/\/+$/, ''))
-  .filter(Boolean);
+const normalizedCorsOrigins = Array.from(
+  new Set(
+    parsed.data.CORS_ORIGINS.split(',')
+      .map((origin) => normalizeOrigin(origin))
+      .filter((origin): origin is string => Boolean(origin))
+  )
+);
 
-const frontendUrl =
-  parsed.data.FRONTEND_URL ?? normalizedCorsOrigins[0] ?? 'http://localhost:5173';
+const firstConcreteOrigin = normalizedCorsOrigins.find((origin) => !origin.includes('*'));
+const frontendUrl = parsed.data.FRONTEND_URL ?? firstConcreteOrigin ?? 'http://localhost:5173';
 
 if (frontendUrl && !normalizedCorsOrigins.includes(frontendUrl)) {
   normalizedCorsOrigins.push(frontendUrl);

@@ -21,6 +21,7 @@ function bootstrap(): void {
       port: env.PORT,
       env: env.NODE_ENV,
       bucket: env.SUPABASE_BUCKET,
+      corsOrigins: env.corsOriginList,
     });
   });
 

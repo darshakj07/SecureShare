@@ -1,13 +1,14 @@
-import cors from 'cors';
+import cors, { type CorsOptions } from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import { env } from './config/env.js';
+import { env, isOriginAllowed } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createApiRateLimiter } from './middleware/rateLimiter.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { createHealthRouter } from './routes/healthRoutes.js';
 import { createShareRouter } from './routes/shareRoutes.js';
 import type { ShareService } from './services/shareService.js';
+import { log } from './utils/logger.js';
 
 export interface CreateAppOptions {
   shareService: ShareService;
@@ -28,30 +29,32 @@ export function createApp({
   app.use(
     helmet({
       contentSecurityPolicy: false,
-      crossOriginResourcePolicy: { policy: 'same-site' },
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
       hsts: env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
     })
   );
 
-  app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin) {
-          callback(null, true);
-          return;
-        }
-        if (corsOrigins.includes(origin)) {
-          callback(null, true);
-          return;
-        }
-        callback(null, false);
-      },
-      methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Revocation-Token'],
-      credentials: false,
-      maxAge: 600,
-    })
-  );
+  const corsOptions: CorsOptions = {
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      if (isOriginAllowed(origin, corsOrigins)) {
+        callback(null, true);
+        return;
+      }
+      log('warn', 'Blocked request from disallowed CORS origin', { origin });
+      callback(null, false);
+    },
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Revocation-Token'],
+    credentials: false,
+    maxAge: 600,
+    optionsSuccessStatus: 204,
+  };
+
+  app.use(cors(corsOptions));
 
   // Small JSON limit since encrypted file blobs go directly to Supabase Storage, never through API
   app.use(express.json({ limit: '64kb' }));

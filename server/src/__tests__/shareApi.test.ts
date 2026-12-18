@@ -391,4 +391,56 @@ describe('SecureShare Backend API & Security Suite', () => {
     expect(sanitized).toBe('/api/shares/[REDACTED_TOKEN]/download');
     expect(sanitized).not.toContain(token);
   });
+
+  it('handles CORS preflight and normalizes configured origins including wildcards', async () => {
+    const service = new ShareService(repo, storage, 120);
+    const corsApp = createApp({
+      shareService: service,
+      disableRateLimits: true,
+      corsOrigins: [
+        '"https://client-darshakj07.vercel.app/"',
+        'secureshare.example.com/upload',
+        'https://client-*.vercel.app',
+      ],
+    });
+
+    const exactPreflight = await request(corsApp)
+      .options('/api/shares/init')
+      .set('Origin', 'https://client-darshakj07.vercel.app')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type');
+
+    expect(exactPreflight.status).toBe(204);
+    expect(exactPreflight.headers['access-control-allow-origin']).toBe(
+      'https://client-darshakj07.vercel.app'
+    );
+    expect(exactPreflight.headers['cross-origin-resource-policy']).toBe('cross-origin');
+
+    const normalizedPreflight = await request(corsApp)
+      .options('/api/shares/init')
+      .set('Origin', 'https://secureshare.example.com')
+      .set('Access-Control-Request-Method', 'POST');
+
+    expect(normalizedPreflight.status).toBe(204);
+    expect(normalizedPreflight.headers['access-control-allow-origin']).toBe(
+      'https://secureshare.example.com'
+    );
+
+    const wildcardPreflight = await request(corsApp)
+      .options('/api/shares/init')
+      .set('Origin', 'https://client-git-main-darshakj07.vercel.app')
+      .set('Access-Control-Request-Method', 'POST');
+
+    expect(wildcardPreflight.status).toBe(204);
+    expect(wildcardPreflight.headers['access-control-allow-origin']).toBe(
+      'https://client-git-main-darshakj07.vercel.app'
+    );
+
+    const disallowedPreflight = await request(corsApp)
+      .options('/api/shares/init')
+      .set('Origin', 'https://evil-site.vercel.app')
+      .set('Access-Control-Request-Method', 'POST');
+
+    expect(disallowedPreflight.headers['access-control-allow-origin']).toBeUndefined();
+  });
 });
